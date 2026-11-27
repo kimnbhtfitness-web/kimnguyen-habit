@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private personal habit tracking data, body metrics, and profile for a single KN Habit Tracker student.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Student display name shown on profile and coach dashboard."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Private student email from Google Auth (PII)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Google profile avatar URL."
+        },
+        "goal": {
+          "type": "string",
+          "enum": ["fatloss", "musclegain", "maintain"],
+          "description": "Primary body transformation goal."
+        },
+        "leaderboardOptIn": {
+          "type": "boolean",
+          "description": "Whether the student opts into appearing on the shared leaderboard."
+        },
+        "profile": {
+          "type": "object",
+          "description": "Private client profile including startWeight, targetWeight, and targetWaist."
+        },
+        "habits": {
+          "type": "array",
+          "description": "Configured habit list (up to 60 habits)."
+        },
+        "logs": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD dates to completed habit ID arrays."
+        },
+        "progress": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD dates to quantitative counter/timer progress maps."
+        },
+        "checkins": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD dates to daily energy and reflection notes."
+        },
+        "freezes": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD rest day freeze records."
+        },
+        "medals": {
+          "type": "object",
+          "description": "Map of unlocked medal instance keys to unlock metadata."
+        },
+        "bodyLogs": {
+          "type": "array",
+          "description": "Private weight and waist measurement history (up to 365 entries)."
+        },
+        "settings": {
+          "type": "object",
+          "description": "User preferences such as soundEnabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest sync."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "goal",
+        "leaderboardOptIn",
+        "profile",
+        "habits",
+        "logs",
+        "progress",
+        "checkins",
+        "freezes",
+        "medals",
+        "bodyLogs",
+        "settings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, non-PII competitive discipline metrics visible to all signed-in students on the leaderboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Public student name or nickname."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Public avatar image URL."
+        },
+        "goal": {
+          "type": "string",
+          "enum": ["fatloss", "musclegain", "maintain"],
+          "description": "Goal category for leaderboard filtering."
+        },
+        "isVisible": {
+          "type": "boolean",
+          "description": "Controls whether this entry is visible on the shared leaderboard."
+        },
+        "todayRate": {
+          "type": "number",
+          "description": "Today's completion percentage (0-100)."
+        },
+        "todayCompleted": {
+          "type": "number",
+          "description": "Number of habits completed today."
+        },
+        "todayTotal": {
+          "type": "number",
+          "description": "Total habits scheduled today."
+        },
+        "weeklyXp": {
+          "type": "number",
+          "description": "XP earned in the current ISO week."
+        },
+        "weeklyRate": {
+          "type": "number",
+          "description": "Average completion rate in the current week (0-100)."
+        },
+        "monthlyXp": {
+          "type": "number",
+          "description": "XP earned in the current calendar month."
+        },
+        "monthlyRate": {
+          "type": "number",
+          "description": "Average completion rate in the current month (0-100)."
+        },
+        "totalXp": {
+          "type": "number",
+          "description": "All-time cumulative discipline XP."
+        },
+        "currentStreak": {
+          "type": "number",
+          "description": "Current active streak length in days."
+        },
+        "bestStreak": {
+          "type": "number",
+          "description": "Best recorded streak length in days."
+        },
+        "medalsCount": {
+          "type": "number",
+          "description": "Total unique medals unlocked (0-16)."
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Latest local active date in YYYY-MM-DD format."
+        },
+        "weekKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$",
+          "description": "Current ISO week identifier for weekly rankings."
+        },
+        "monthKey": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "description": "Current calendar month identifier for monthly rankings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest ranking sync."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "goal",
+        "isVisible",
+        "todayRate",
+        "todayCompleted",
+        "todayTotal",
+        "weeklyXp",
+        "weeklyRate",
+        "monthlyXp",
+        "monthlyRate",
+        "totalXp",
+        "currentStreak",
+        "bestStreak",
+        "medalsCount",
+        "lastActiveDate",
+        "weekKey",
+        "monthKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Coach/Admin authorization marker document (read-only from client SDK).",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["coach", "admin"],
+          "description": "Administrative role."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private student habit workspace, profile, and sensitive body weight/waist metrics. Readable only by owner or verified Coach."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public, zero-PII competitive discipline stats for the real-time student leaderboard."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed coach/admin lookup table for RBAC verification."
+    }
+  }
+}

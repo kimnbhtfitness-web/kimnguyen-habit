@@ -1,0 +1,338 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Zero-DB-read Coach check safe for allow list queries (Pillar 8 Cost-Optimization)
+    function isCoachEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'kim.ttvp1@gmail.com';
+    }
+
+    // Full Coach check for single-document operations
+    function isCoach() {
+      return isCoachEmail() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidGoal(goal) {
+      return goal is string && goal in ['fatloss', 'musclegain', 'maintain'];
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINT: UserWorkspace (/users/{userId})
+    // Private student habits, PII (email), and sensitive body weight/waist logs
+    // =========================================================================
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'goal',
+          'leaderboardOptIn',
+          'profile',
+          'habits',
+          'logs',
+          'progress',
+          'checkins',
+          'freezes',
+          'medals',
+          'bodyLogs',
+          'settings',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'goal',
+          'leaderboardOptIn',
+          'profile',
+          'habits',
+          'logs',
+          'progress',
+          'checkins',
+          'freezes',
+          'medals',
+          'bodyLogs',
+          'settings',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        data.email is string &&
+        data.email.size() <= 120 &&
+        data.photoURL is string &&
+        data.photoURL.size() <= 500 &&
+        isValidGoal(data.goal) &&
+        data.leaderboardOptIn is bool &&
+        data.profile is map &&
+        data.habits is list &&
+        data.habits.size() <= 60 &&
+        (data.habits.size() == 0 || data.habits[0] is map) &&
+        data.logs is map &&
+        data.progress is map &&
+        data.checkins is map &&
+        data.freezes is map &&
+        data.medals is map &&
+        data.bodyLogs is list &&
+        data.bodyLogs.size() <= 365 &&
+        (data.bodyLogs.size() == 0 || data.bodyLogs[0] is map) &&
+        data.settings is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINT: LeaderboardEntry (/leaderboard/{userId})
+    // Zero PII — Public Competitive Metrics Only
+    // =========================================================================
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'photoURL',
+          'goal',
+          'isVisible',
+          'todayRate',
+          'todayCompleted',
+          'todayTotal',
+          'weeklyXp',
+          'weeklyRate',
+          'monthlyXp',
+          'monthlyRate',
+          'totalXp',
+          'currentStreak',
+          'bestStreak',
+          'medalsCount',
+          'lastActiveDate',
+          'weekKey',
+          'monthKey',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoURL',
+          'goal',
+          'isVisible',
+          'todayRate',
+          'todayCompleted',
+          'todayTotal',
+          'weeklyXp',
+          'weeklyRate',
+          'monthlyXp',
+          'monthlyRate',
+          'totalXp',
+          'currentStreak',
+          'bestStreak',
+          'medalsCount',
+          'lastActiveDate',
+          'weekKey',
+          'monthKey',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        data.photoURL is string &&
+        data.photoURL.size() <= 500 &&
+        isValidGoal(data.goal) &&
+        data.isVisible is bool &&
+        data.todayRate is number &&
+        data.todayRate >= 0 &&
+        data.todayRate <= 100 &&
+        data.todayCompleted is number &&
+        data.todayCompleted >= 0 &&
+        data.todayCompleted <= 100 &&
+        data.todayTotal is number &&
+        data.todayTotal >= 0 &&
+        data.todayTotal <= 100 &&
+        data.weeklyXp is number &&
+        data.weeklyXp >= 0 &&
+        data.weeklyXp <= 50000 &&
+        data.weeklyRate is number &&
+        data.weeklyRate >= 0 &&
+        data.weeklyRate <= 100 &&
+        data.monthlyXp is number &&
+        data.monthlyXp >= 0 &&
+        data.monthlyXp <= 200000 &&
+        data.monthlyRate is number &&
+        data.monthlyRate >= 0 &&
+        data.monthlyRate <= 100 &&
+        data.totalXp is number &&
+        data.totalXp >= 0 &&
+        data.totalXp <= 5000000 &&
+        data.currentStreak is number &&
+        data.currentStreak >= 0 &&
+        data.currentStreak <= 3650 &&
+        data.bestStreak is number &&
+        data.bestStreak >= 0 &&
+        data.bestStreak <= 3650 &&
+        data.medalsCount is number &&
+        data.medalsCount >= 0 &&
+        data.medalsCount <= 16 &&
+        data.lastActiveDate is string &&
+        data.lastActiveDate.size() == 10 &&
+        data.lastActiveDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.weekKey is string &&
+        data.weekKey.size() >= 7 &&
+        data.weekKey.size() <= 16 &&
+        data.weekKey.matches('^[0-9]{4}-W[0-9]{2}$') &&
+        data.monthKey is string &&
+        data.monthKey.size() == 7 &&
+        data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION 1: /users/{userId} (Private Workspace + PII + Body Weight)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isCoach());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isCoachEmail());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwner(userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'goal',
+          'leaderboardOptIn',
+          'profile',
+          'habits',
+          'logs',
+          'progress',
+          'checkins',
+          'freezes',
+          'medals',
+          'bodyLogs',
+          'settings',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isCoach());
+    }
+
+    // =========================================================================
+    // COLLECTION 2: /leaderboard/{userId} (Public Competitive Rankings)
+    // =========================================================================
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() &&
+        isValidId(userId) &&
+        (existing().isVisible == true || isOwner(userId) || isCoach());
+
+      allow list: if isSignedIn() &&
+        (existing().isVisible == true || existing().uid == request.auth.uid || isCoachEmail());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwner(userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'goal',
+          'isVisible',
+          'todayRate',
+          'todayCompleted',
+          'todayTotal',
+          'weeklyXp',
+          'weeklyRate',
+          'monthlyXp',
+          'monthlyRate',
+          'totalXp',
+          'currentStreak',
+          'bestStreak',
+          'medalsCount',
+          'lastActiveDate',
+          'weekKey',
+          'monthKey',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isCoach());
+    }
+
+    // =========================================================================
+    // COLLECTION 3: /admins/{adminId} (Server-Managed Coach Role Registry)
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isCoach());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

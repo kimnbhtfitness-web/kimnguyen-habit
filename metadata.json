@@ -1,0 +1,6 @@
+{
+  "name": "KN Discipline OS",
+  "description": "Ứng dụng quản lý và xây dựng thói quen kỷ luật cá nhân hằng ngày với biểu đồ nhiệt 90 ngày, chuỗi Streak, ngày phục hồi và sao lưu cục bộ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
