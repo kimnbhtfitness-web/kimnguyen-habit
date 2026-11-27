@@ -6412,7 +6412,8 @@
         const leaderboardSec = document.getElementById('view-leaderboard');
         const settingsMobileSec = document.getElementById('view-settings-mobile');
 
-        if (window.innerWidth >= 1024) {
+        const isDesktopBp = window.matchMedia ? window.matchMedia('(min-width: 1024px)').matches : window.innerWidth >= 1024;
+        if (isDesktopBp) {
           const showingMedals = state.desktopView === 'medals';
           const showingLeaderboard = state.desktopView === 'leaderboard';
           const showingWorkspace = !showingMedals && !showingLeaderboard;
@@ -7580,6 +7581,10 @@
         } catch (err) {
           const code = err && err.code ? String(err.code) : '';
           if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+          if (code === 'auth/unauthorized-domain') {
+            showToast(`Tên miền ${window.location.hostname} chưa được cấp phép trong Firebase Authorized Domains.`, 'error');
+            return;
+          }
           showToast('Không thể đăng nhập Google lúc này. Hãy cho phép cửa sổ popup và thử lại.', 'error');
         }
       }
@@ -7828,10 +7833,18 @@
         if (ranked.length === 0) {
           if (state.cloudLeaderboardError) {
             const isQuota = state.cloudLeaderboardError.includes('Quota exceeded');
+            let shortReason = '';
+            try {
+              const parsed = JSON.parse(state.cloudLeaderboardError);
+              shortReason = parsed && parsed.error ? String(parsed.error) : '';
+            } catch (e) {
+              shortReason = String(state.cloudLeaderboardError).slice(0, 140);
+            }
             listEl.innerHTML = `
               <div class="p-8 text-center space-y-2">
                 <p class="text-sm font-semibold text-amber-300">${isQuota ? 'Đã đạt giới hạn truy cập miễn phí hôm nay' : 'Tạm thời chưa kết nối được Bảng Xếp Hạng'}</p>
                 <p class="text-xs text-zinc-400">Hãy bấm nút "Đồng bộ điểm" ở góc trên để thử kết nối lại.</p>
+                ${shortReason ? `<p class="text-[11px] font-mono text-zinc-500 break-all">${escapeHtml(shortReason)}</p>` : ''}
               </div>
             `;
             return;
@@ -7951,10 +7964,18 @@
         if (enriched.length === 0) {
           if (state.cloudCoachError) {
             const isQuota = state.cloudCoachError.includes('Quota exceeded');
+            let shortReason = '';
+            try {
+              const parsed = JSON.parse(state.cloudCoachError);
+              shortReason = parsed && parsed.error ? String(parsed.error) : '';
+            } catch (e) {
+              shortReason = String(state.cloudCoachError).slice(0, 140);
+            }
             listEl.innerHTML = `
               <div class="md:col-span-2 bg-zinc-900 border border-amber-500/30 rounded-2xl p-8 text-center space-y-2">
                 <p class="text-sm font-semibold text-amber-300">${isQuota ? 'Đã đạt giới hạn truy cập miễn phí hôm nay' : 'Chưa tải được danh sách học viên từ đám mây'}</p>
                 <p class="text-xs text-zinc-400">Hãy bấm nút "Đồng bộ điểm" ở góc trên hoặc tải lại trang để kết nối lại dữ liệu Coach.</p>
+                ${shortReason ? `<p class="text-[11px] font-mono text-zinc-500 break-all">${escapeHtml(shortReason)}</p>` : ''}
               </div>
             `;
             return;
@@ -7970,13 +7991,14 @@
 
         listEl.innerHTML = enriched.map(function (item) {
           const goalInfo = getBodyGoalLabels(item.goal);
-          const weightText = item.latestBody
-            ? `${item.latestBody.weight.toFixed(1)} kg${item.deltaKg !== null ? ` (${item.deltaKg > 0 ? '+' : ''}${item.deltaKg} kg)` : ''}`
+          const hasWeight = item.latestBody && typeof item.latestBody.weight === 'number' && Number.isFinite(item.latestBody.weight);
+          const weightText = hasWeight
+            ? `${item.latestBody.weight.toFixed(1)} kg${item.deltaKg !== null && Number.isFinite(item.deltaKg) ? ` (${item.deltaKg > 0 ? '+' : ''}${item.deltaKg} kg)` : ''}`
             : 'Chưa cân';
-          const waistText = item.latestBody && typeof item.latestBody.waist === 'number'
+          const waistText = item.latestBody && typeof item.latestBody.waist === 'number' && Number.isFinite(item.latestBody.waist)
             ? `${item.latestBody.waist.toFixed(1)} cm`
             : '—';
-          const targetText = item.targetWeight !== null ? `Mục tiêu: ${item.targetWeight.toFixed(1)} kg` : '';
+          const targetText = typeof item.targetWeight === 'number' && Number.isFinite(item.targetWeight) ? `Mục tiêu: ${item.targetWeight.toFixed(1)} kg` : '';
 
           return `
             <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
@@ -8098,6 +8120,7 @@
             const target = btn.getAttribute('data-desktop-focus') || 'dashboard';
             if (target === 'medals') {
               state.desktopView = 'medals';
+              state.mobileTab = 'medals';
               renderMobileNavigation();
               renderMedalsShowcase();
               refreshIcons();
@@ -8106,6 +8129,10 @@
             }
             if (target === 'leaderboard') {
               state.desktopView = 'leaderboard';
+              state.mobileTab = 'leaderboard';
+              if (state.cloudUser && (state.cloudLeaderboardError || state.cloudCoachError || !unsubscribeLeaderboardStream)) {
+                attachCloudListeners();
+              }
               renderMobileNavigation();
               renderLeaderboardView();
               refreshIcons();
@@ -8114,6 +8141,7 @@
             }
             state.desktopView = 'workspace';
             state.desktopFocus = target;
+            state.mobileTab = target === 'analytics' ? 'analytics' : 'today';
             renderMobileNavigation();
             const el = target === 'analytics'
               ? document.getElementById('view-analytics')
@@ -8588,6 +8616,9 @@
               refreshIcons();
             } else if (state.mobileTab === 'leaderboard') {
               state.desktopView = 'leaderboard';
+              if (state.cloudUser && (state.cloudLeaderboardError || state.cloudCoachError || !unsubscribeLeaderboardStream)) {
+                attachCloudListeners();
+              }
               renderLeaderboardView();
               refreshIcons();
             } else if (state.mobileTab === 'today' || state.mobileTab === 'analytics') {
