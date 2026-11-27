@@ -431,14 +431,18 @@
 
             <!-- Quick Action Bar: Client Profile & Share Coach Report -->
             <div class="mt-4 pt-4 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="lg:hidden flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                <div class="lg:hidden flex items-center gap-1.5 shrink-0">
                   <i data-lucide="flame" class="w-4 h-4 text-amber-500 shrink-0"></i>
                   <span id="mobile-master-streak" class="font-mono-tabular text-sm font-bold text-zinc-50">0 ngày</span>
                 </div>
-                <button type="button" id="open-profile-quick-btn" class="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-800 bg-zinc-950 hover:bg-zinc-800/80 text-xs font-medium text-zinc-300 hover:text-zinc-50 flex items-center gap-1.5 truncate tactile-btn">
+                <button type="button" id="open-profile-quick-btn" class="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-800 bg-zinc-950 hover:bg-zinc-800/80 text-xs font-medium text-zinc-300 hover:text-zinc-50 flex items-center gap-1.5 truncate max-w-[190px] sm:max-w-none tactile-btn">
                   <i data-lucide="user-round" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
                   <span id="profile-quick-label" class="truncate">Hồ sơ &amp; Mục tiêu</span>
+                </button>
+                <button type="button" id="mobile-body-quick-btn" class="lg:hidden min-h-[38px] px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-zinc-950 hover:bg-zinc-800/80 text-xs font-medium text-emerald-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 tactile-btn">
+                  <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                  <span id="mobile-body-quick-label">Cân &amp; Eo</span>
                 </button>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -818,13 +822,20 @@
               </div>
             </div>
 
-            <!-- SVG Weight Trend Sparkline -->
-            <div id="body-chart-wrap" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5">
-              <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
-                <span>Biểu đồ xu hướng cân nặng</span>
-                <span id="body-log-count-label" class="font-mono-tabular text-zinc-500">0 lần đo</span>
+            <!-- SVG Body Trend Chart (Weight & Waist) -->
+            <div id="body-chart-wrap" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div role="tablist" aria-label="Chọn biểu đồ chỉ số cơ thể" class="inline-grid grid-cols-2 gap-1 p-0.5 bg-zinc-900 border border-zinc-800 rounded-lg">
+                  <button type="button" role="tab" data-body-chart-metric="weight" class="body-chart-metric-btn min-h-[30px] px-2.5 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap">
+                    Cân nặng
+                  </button>
+                  <button type="button" role="tab" data-body-chart-metric="waist" class="body-chart-metric-btn min-h-[30px] px-2.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap">
+                    Vòng eo
+                  </button>
+                </div>
+                <span id="body-log-count-label" class="font-mono-tabular text-[11px] text-zinc-500">0 lần đo</span>
               </div>
-              <div id="body-weight-chart" class="w-full min-h-[96px] flex items-center justify-center"></div>
+              <div id="body-weight-chart" class="block w-full min-h-[136px]"></div>
             </div>
 
             <!-- Recent Entries & Footer Actions -->
@@ -1486,7 +1497,7 @@
         </button>
       </div>
 
-      <form id="profile-form" class="mt-5 space-y-4">
+      <form id="profile-form" novalidate class="mt-5 space-y-4">
         <div>
           <label for="profile-name-input" class="block text-xs font-medium text-zinc-300 mb-1.5">Tên học viên / Biệt danh</label>
           <input id="profile-name-input" type="text" maxlength="40" placeholder="Ví dụ: Minh Anh, Quốc Bảo..." class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
@@ -1510,17 +1521,17 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="profile-start-weight" class="block text-xs font-medium text-zinc-300 mb-1.5">Cân nặng ban đầu (kg)</label>
-            <input id="profile-start-weight" type="number" step="0.1" min="25" max="250" placeholder="Ví dụ: 68.5" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
+            <input id="profile-start-weight" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ: 68.5" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
           </div>
           <div>
             <label for="profile-target-weight" class="block text-xs font-medium text-zinc-300 mb-1.5">Cân nặng mục tiêu (kg)</label>
-            <input id="profile-target-weight" type="number" step="0.1" min="25" max="250" placeholder="Ví dụ: 60.0" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
+            <input id="profile-target-weight" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ: 60.0" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
           </div>
         </div>
 
         <div>
           <label for="profile-target-waist" class="block text-xs font-medium text-zinc-300 mb-1.5">Vòng eo mục tiêu (cm — tùy chọn)</label>
-          <input id="profile-target-waist" type="number" step="0.5" min="40" max="180" placeholder="Ví dụ: 72" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
+          <input id="profile-target-waist" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ: 72" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
         </div>
 
         <div class="pt-3 border-t border-zinc-800 flex items-center justify-end gap-2.5">
@@ -1537,7 +1548,7 @@
 
   <!-- MODAL: LOG BODY WEIGHT & WAIST -->
   <div id="body-log-modal" role="dialog" aria-modal="true" aria-labelledby="body-log-modal-title" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
-    <div class="modal-panel w-full sm:max-w-sm bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6">
+    <div class="modal-panel w-full sm:max-w-sm bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto">
       <div class="w-10 h-1 bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between gap-4">
         <h2 id="body-log-modal-title" class="font-display text-lg font-bold text-zinc-50">Ghi nhận chỉ số cơ thể</h2>
@@ -1547,21 +1558,22 @@
       </div>
       <p class="text-xs text-zinc-400 mt-1">Nên đo vào buổi sáng sau khi thức dậy để dữ liệu chính xác nhất.</p>
 
-      <form id="body-log-form" class="mt-4 space-y-3.5">
+      <form id="body-log-form" novalidate class="mt-4 space-y-3.5">
         <div>
           <label for="body-log-date" class="block text-xs font-medium text-zinc-300 mb-1">Ngày đo</label>
-          <input id="body-log-date" type="date" required class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 focus:border-emerald-500" />
+          <input id="body-log-date" type="date" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-mono-tabular text-zinc-100 focus:border-emerald-500" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="body-log-weight" class="block text-xs font-medium text-zinc-300 mb-1">Cân nặng (kg) *</label>
-            <input id="body-log-weight" type="number" step="0.1" min="25" max="250" required placeholder="64.5" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-base font-mono-tabular font-bold text-emerald-400 placeholder:text-zinc-600 focus:border-emerald-500" />
+            <input id="body-log-weight" type="text" inputmode="decimal" autocomplete="off" placeholder="64.5" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-base font-mono-tabular font-bold text-emerald-400 placeholder:text-zinc-600 focus:border-emerald-500" />
           </div>
           <div>
             <label for="body-log-waist" class="block text-xs font-medium text-zinc-300 mb-1">Vòng eo (cm)</label>
-            <input id="body-log-waist" type="number" step="0.5" min="40" max="180" placeholder="76.0" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-base font-mono-tabular font-bold text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
+            <input id="body-log-waist" type="text" inputmode="decimal" autocomplete="off" placeholder="76.0" class="w-full min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-base font-mono-tabular font-bold text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
           </div>
         </div>
+        <p class="text-[11px] text-zinc-500 -mt-1.5">Có thể nhập số thập phân bằng dấu chấm (64.5) hoặc dấu phẩy (64,5).</p>
         <div>
           <label for="body-log-note" class="block text-xs font-medium text-zinc-300 mb-1">Ghi chú ngắn (tùy chọn)</label>
           <input id="body-log-note" type="text" maxlength="100" placeholder="Ví dụ: Sau 2 tuần đi bộ 10k bước..." class="w-full min-h-[44px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500" />
@@ -2181,6 +2193,7 @@
 
         // Profile & Coach Share modal state
         formProfileGoal: 'fatloss',
+        bodyChartMetric: 'weight', // 'weight' | 'waist'
         activeShareMode: 'today', // 'today' | 'week' | 'medal'
         activeShareMedal: null,
         lastShareDataUrl: '',
@@ -3856,6 +3869,19 @@
       /* =========================================================================
        * 5C. CLIENT PROFILE, BODY METRICS (WEIGHT/WAIST) & COACH SHARE CARD PNG
        * ========================================================================= */
+      function parseDecimalInput(raw) {
+        if (raw === null || raw === undefined) return null;
+        const normalized = String(raw)
+          .trim()
+          .replace(/\s+/g, '')
+          .replace(/,/g, '.')
+          .replace(/(kg|cm)$/i, '');
+        if (!normalized) return null;
+        if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return NaN;
+        const parsed = Number(normalized);
+        return Number.isFinite(parsed) ? parsed : NaN;
+      }
+
       function renderBodyMetricsCard() {
         const logs = state.bodyLogs || [];
         const profile = state.profile || { clientName: '', goalType: 'fatloss', startWeight: null, targetWeight: null, targetWaist: null };
@@ -3870,6 +3896,18 @@
           parts.push(goalInfo.badge);
           if (bodyM.latestWeight !== null) parts.push(`${bodyM.latestWeight} kg`);
           quickLabel.textContent = parts.join(' · ');
+        }
+
+        // Update Mobile Quick Body Metrics Shortcut Button on Today Card
+        const mobileBodyQuickLabel = document.getElementById('mobile-body-quick-label');
+        if (mobileBodyQuickLabel) {
+          if (bodyM.latestLog) {
+            mobileBodyQuickLabel.textContent = bodyM.latestLog.waist !== null
+              ? `${bodyM.latestLog.weight.toFixed(1)}kg · Eo ${bodyM.latestLog.waist.toFixed(1)}`
+              : `${bodyM.latestLog.weight.toFixed(1)} kg`;
+          } else {
+            mobileBodyQuickLabel.textContent = 'Cân & Eo';
+          }
         }
 
         const goalTag = document.getElementById('body-goal-tag');
@@ -3949,74 +3987,162 @@
           }
         }
 
-        // SVG Weight Trend Chart
+        // Sync Body Metric Chart Toggle (Weight | Waist)
+        const activeMetric = state.bodyChartMetric === 'waist' ? 'waist' : 'weight';
+        document.querySelectorAll('.body-chart-metric-btn').forEach(function (btn) {
+          const isActive = btn.getAttribute('data-body-chart-metric') === activeMetric;
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          btn.className = isActive
+            ? (activeMetric === 'waist'
+              ? 'body-chart-metric-btn min-h-[30px] px-2.5 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap bg-sky-500 text-zinc-950'
+              : 'body-chart-metric-btn min-h-[30px] px-2.5 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap bg-emerald-500 text-zinc-950')
+            : 'body-chart-metric-btn min-h-[30px] px-2.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap text-zinc-400 hover:text-zinc-100';
+        });
+
+        // SVG Weight / Waist Trend Chart (iOS Safari & Android Chrome safe block layout)
+        const seriesSource = activeMetric === 'waist' ? waistLogs : logs;
+        const unit = activeMetric === 'waist' ? 'cm' : 'kg';
+        const strokeColor = activeMetric === 'waist' ? '#38bdf8' : '#10b981';
+        const targetVal = activeMetric === 'waist' ? profile.targetWaist : bodyM.targetWeight;
+
         const countLabel = document.getElementById('body-log-count-label');
-        if (countLabel) countLabel.textContent = `${logs.length} lần đo`;
+        if (countLabel) {
+          countLabel.textContent = `${seriesSource.length} lần đo${activeMetric === 'waist' ? ' eo' : ''}`;
+        }
+
         const chartEl = document.getElementById('body-weight-chart');
         if (chartEl) {
-          if (logs.length === 0) {
-            chartEl.innerHTML = `<p class="text-xs text-zinc-500 text-center py-5">Nhấn <strong class="text-zinc-300">+ Ghi số đo</strong> để bắt đầu vẽ đường xu hướng cân nặng hằng tuần.</p>`;
+          if (seriesSource.length === 0) {
+            const emptyMsg = activeMetric === 'waist'
+              ? 'Nhấn <strong class="text-zinc-300">+ Ghi số đo</strong> và nhập <strong class="text-zinc-300">Vòng eo (cm)</strong> để hiển thị biểu đồ vòng eo.'
+              : 'Nhấn <strong class="text-zinc-300">+ Ghi số đo</strong> để bắt đầu vẽ biểu đồ xu hướng cân nặng.';
+            chartEl.innerHTML = `<div class="py-7 px-3 text-center"><p class="text-xs text-zinc-500 leading-relaxed">${emptyMsg}</p></div>`;
           } else {
-            const slice = logs.slice(-10);
-            const weights = slice.map(function (l) { return l.weight; });
-            if (bodyM.targetWeight !== null) weights.push(bodyM.targetWeight);
-            const minW = Math.min.apply(null, weights) - 1;
-            const maxW = Math.max.apply(null, weights) + 1;
-            const span = Math.max(2, maxW - minW);
-            const W = 320;
-            const H = 96;
-            const padX = 16;
-            const padY = 14;
-            const plotW = W - padX * 2;
-            const plotH = H - padY * 2;
+            const slice = seriesSource.slice(-10);
+            const values = slice.map(function (l) { return activeMetric === 'waist' ? l.waist : l.weight; });
+            const scaleVals = values.slice();
+            if (targetVal !== null && typeof targetVal === 'number') scaleVals.push(targetVal);
+
+            const rawMin = Math.min.apply(null, scaleVals);
+            const rawMax = Math.max.apply(null, scaleVals);
+            const padRange = Math.max(1.2, (rawMax - rawMin) * 0.22);
+            const minV = Math.floor((rawMin - padRange) * 10) / 10;
+            const maxV = Math.ceil((rawMax + padRange) * 10) / 10;
+            const span = Math.max(2, maxV - minV);
+
+            const W = 340;
+            const H = 136;
+            const padLeft = 36;
+            const padRight = 18;
+            const padTop = 22;
+            const padBottom = 24;
+            const plotW = W - padLeft - padRight;
+            const plotH = H - padTop - padBottom;
 
             const toX = function (idx) {
-              if (slice.length === 1) return W / 2;
-              return padX + (idx / (slice.length - 1)) * plotW;
+              if (slice.length === 1) return padLeft + plotW / 2;
+              return padLeft + (idx / (slice.length - 1)) * plotW;
             };
             const toY = function (val) {
-              return padY + (1 - (val - minW) / span) * plotH;
+              return padTop + (1 - (val - minV) / span) * plotH;
             };
 
             const pts = slice.map(function (l, idx) {
-              return { x: toX(idx), y: toY(l.weight), entry: l };
+              const val = activeMetric === 'waist' ? l.waist : l.weight;
+              return { x: toX(idx), y: toY(val), val: val, entry: l };
             });
-            const poly = pts.map(function (p) { return `${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(' ');
-            const areaPts = pts.length > 1
-              ? `${pts[0].x.toFixed(1)},${H - padY} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${H - padY}`
-              : '';
 
-            let targetLine = '';
-            if (bodyM.targetWeight !== null) {
-              const ty = toY(bodyM.targetWeight);
-              targetLine = `
-                <line x1="${padX}" y1="${ty.toFixed(1)}" x2="${W - padX}" y2="${ty.toFixed(1)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.7" />
-                <text x="${W - padX}" y="${Math.max(10, ty - 4).toFixed(1)}" text-anchor="end" fill="#f59e0b" font-size="9" font-family="JetBrains Mono, monospace">Mục tiêu ${bodyM.targetWeight}kg</text>
-              `;
-            }
-
-            const dots = pts.map(function (p, i) {
-              const isLast = i === pts.length - 1;
+            const midV = (minV + maxV) / 2;
+            const gridLines = [
+              { y: padTop, label: maxV.toFixed(1) },
+              { y: padTop + plotH / 2, label: midV.toFixed(1) },
+              { y: padTop + plotH, label: minV.toFixed(1) },
+            ].map(function (g) {
               return `
-                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isLast ? 4.2 : 3}" fill="${isLast ? '#10b981' : '#fafafa'}" stroke="#09090b" stroke-width="1.5">
-                  <title>${formatVietnameseDateShortFull(p.entry.date)}: ${p.entry.weight} kg${p.entry.waist ? ' · Eo ' + p.entry.waist + ' cm' : ''}</title>
-                </circle>
+                <line x1="${padLeft}" y1="${g.y.toFixed(1)}" x2="${W - padRight}" y2="${g.y.toFixed(1)}" stroke="#27272a" stroke-width="1" stroke-dasharray="2 3" />
+                <text x="${padLeft - 6}" y="${(g.y + 3).toFixed(1)}" text-anchor="end" fill="#71717a" font-size="9" font-family="JetBrains Mono, monospace">${g.label}</text>
               `;
             }).join('');
 
+            let targetLine = '';
+            if (targetVal !== null && typeof targetVal === 'number') {
+              const ty = toY(targetVal);
+              targetLine = `
+                <line x1="${padLeft}" y1="${ty.toFixed(1)}" x2="${W - padRight}" y2="${ty.toFixed(1)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.8" />
+                <text x="${W - padRight}" y="${Math.max(11, ty - 4).toFixed(1)}" text-anchor="end" fill="#f59e0b" font-size="9" font-family="JetBrains Mono, monospace">Mục tiêu ${targetVal.toFixed(1)}${unit}</text>
+              `;
+            }
+
+            const poly = pts.map(function (p) { return `${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(' ');
+            const baselineY = padTop + plotH;
+            const areaPts = pts.length > 1
+              ? `${pts[0].x.toFixed(1)},${baselineY} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${baselineY}`
+              : '';
+
+            const singleGuide = pts.length === 1
+              ? `<line x1="${padLeft}" y1="${pts[0].y.toFixed(1)}" x2="${W - padRight}" y2="${pts[0].y.toFixed(1)}" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.55" />`
+              : '';
+
+            // Pick indices that should display visible numeric labels on mobile screens
+            const labelIndices = new Set();
+            if (pts.length <= 5) {
+              pts.forEach(function (_, i) { labelIndices.add(i); });
+            } else {
+              labelIndices.add(0);
+              labelIndices.add(pts.length - 1);
+              let minIdx = 0;
+              let maxIdx = 0;
+              pts.forEach(function (p, i) {
+                if (p.val < pts[minIdx].val) minIdx = i;
+                if (p.val > pts[maxIdx].val) maxIdx = i;
+              });
+              labelIndices.add(minIdx);
+              labelIndices.add(maxIdx);
+            }
+
+            const dotsAndLabels = pts.map(function (p, i) {
+              const isLast = i === pts.length - 1;
+              const anchor = pts.length === 1 ? 'middle' : (i === 0 ? 'start' : isLast ? 'end' : 'middle');
+              const valLabel = labelIndices.has(i)
+                ? `<text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="${anchor}" fill="${isLast ? strokeColor : '#e4e4e7'}" font-size="${isLast ? '10.5' : '9.5'}" font-weight="${isLast ? '700' : '600'}" font-family="JetBrains Mono, monospace">${p.val.toFixed(1)}${pts.length === 1 ? ' ' + unit : ''}</text>`
+                : '';
+              const showDate = pts.length <= 4 || i === 0 || isLast || (pts.length >= 6 && i === Math.floor(pts.length / 2));
+              const dateLabel = showDate
+                ? `<text x="${p.x.toFixed(1)}" y="${(H - 6).toFixed(1)}" text-anchor="${anchor}" fill="#71717a" font-size="9" font-family="JetBrains Mono, monospace">${formatShortVietnameseDate(p.entry.date)}</text>`
+                : '';
+              const halo = isLast
+                ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" fill="${strokeColor}" opacity="0.22" />`
+                : '';
+              return `
+                ${halo}
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isLast ? 4.4 : 3.2}" fill="${isLast ? strokeColor : '#fafafa'}" stroke="#09090b" stroke-width="1.6">
+                  <title>${formatVietnameseDateShortFull(p.entry.date)}: ${p.val.toFixed(1)} ${unit}</title>
+                </circle>
+                ${valLabel}
+                ${dateLabel}
+              `;
+            }).join('');
+
+            const singlePointHint = pts.length === 1
+              ? `<p class="text-[11px] text-zinc-500 text-center mt-1">Đã ghi mốc đầu tiên (${pts[0].val.toFixed(1)} ${unit}). Thêm lần đo tiếp theo để vẽ đường xu hướng.</p>`
+              : '';
+
             chartEl.innerHTML = `
-              <svg viewBox="0 0 ${W} ${H}" class="w-full h-24 overflow-visible" aria-label="Biểu đồ cân nặng">
+              <svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" class="block w-full h-[136px]" role="img" aria-label="Biểu đồ xu hướng ${activeMetric === 'waist' ? 'vòng eo' : 'cân nặng'}">
                 <defs>
-                  <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
-                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
+                  <linearGradient id="bodyMetricAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.30" />
+                    <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
                   </linearGradient>
                 </defs>
+                ${gridLines}
                 ${targetLine}
-                ${areaPts ? `<polygon points="${areaPts}" fill="url(#weightAreaGrad)" />` : ''}
-                ${pts.length > 1 ? `<polyline points="${poly}" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />` : ''}
-                ${dots}
+                ${singleGuide}
+                ${areaPts ? `<polygon points="${areaPts}" fill="url(#bodyMetricAreaGrad)" />` : ''}
+                ${pts.length > 1 ? `<polyline points="${poly}" fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+                ${dotsAndLabels}
               </svg>
+              ${singlePointHint}
             `;
           }
         }
@@ -4034,9 +4160,9 @@
                   <div class="min-w-0 flex items-center gap-2.5">
                     <span class="font-mono-tabular text-zinc-500 shrink-0">${formatShortVietnameseDate(entry.date)}</span>
                     <span class="font-mono-tabular font-semibold text-zinc-100">${entry.weight.toFixed(1)} kg</span>
-                    ${entry.waist !== null ? `<span class="font-mono-tabular text-zinc-400">· Eo ${entry.waist.toFixed(1)} cm</span>` : ''}
+                    ${entry.waist !== null ? `<span class="font-mono-tabular text-sky-400">· Eo ${entry.waist.toFixed(1)} cm</span>` : ''}
                   </div>
-                  <button type="button" data-delete-body-date="${entry.date}" aria-label="Xóa lần đo" class="w-7 h-7 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-zinc-900 flex items-center justify-center shrink-0">
+                  <button type="button" data-delete-body-date="${entry.date}" aria-label="Xóa lần đo" class="w-8 h-8 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-zinc-900 flex items-center justify-center shrink-0">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -4074,22 +4200,38 @@
       function handleProfileFormSubmit(e) {
         e.preventDefault();
         const name = document.getElementById('profile-name-input').value.trim();
-        const swRaw = document.getElementById('profile-start-weight').value.trim();
-        const twRaw = document.getElementById('profile-target-weight').value.trim();
-        const twaRaw = document.getElementById('profile-target-waist').value.trim();
+        const swParsed = parseDecimalInput(document.getElementById('profile-start-weight').value);
+        const twParsed = parseDecimalInput(document.getElementById('profile-target-weight').value);
+        const twaParsed = parseDecimalInput(document.getElementById('profile-target-waist').value);
+
+        if (swParsed !== null && (isNaN(swParsed) || swParsed < 25 || swParsed > 250)) {
+          showToast('Cân nặng ban đầu phải nằm trong khoảng 25 - 250 kg.', 'error');
+          return;
+        }
+        if (twParsed !== null && (isNaN(twParsed) || twParsed < 25 || twParsed > 250)) {
+          showToast('Cân nặng mục tiêu phải nằm trong khoảng 25 - 250 kg.', 'error');
+          return;
+        }
+        if (twaParsed !== null && (isNaN(twaParsed) || twaParsed < 40 || twaParsed > 180)) {
+          showToast('Vòng eo mục tiêu phải nằm trong khoảng 40 - 180 cm.', 'error');
+          return;
+        }
 
         state.profile = sanitizeProfile({
           clientName: name,
           goalType: state.formProfileGoal,
-          startWeight: swRaw ? Number(swRaw) : null,
-          targetWeight: twRaw ? Number(twRaw) : null,
-          targetWaist: twaRaw ? Number(twaRaw) : null,
+          startWeight: swParsed,
+          targetWeight: twParsed,
+          targetWaist: twaParsed,
         });
 
         persistState();
         closeProfileModal();
         evaluateMedals(true);
         renderAll();
+        if (state.cloudUser && window.KNFirebase) {
+          syncToCloudNow(false);
+        }
         showToast('Đã lưu hồ sơ & mục tiêu học viên!', 'success');
       }
 
@@ -4097,14 +4239,20 @@
         const dateStr = state.selectedDate || getTodayStr();
         const existing = state.bodyLogs.find(function (l) { return l.date === dateStr; });
         const latest = state.bodyLogs.length > 0 ? state.bodyLogs[state.bodyLogs.length - 1] : null;
-        document.getElementById('body-log-date').value = dateStr;
-        document.getElementById('body-log-date').max = getTodayStr();
+        const latestWithWaist = state.bodyLogs.slice().reverse().find(function (l) { return typeof l.waist === 'number'; });
+
+        const dateInput = document.getElementById('body-log-date');
+        dateInput.value = dateStr;
+        dateInput.removeAttribute('max');
+
         document.getElementById('body-log-weight').value = existing
           ? String(existing.weight)
           : (latest ? String(latest.weight) : '');
-        document.getElementById('body-log-waist').value = existing && existing.waist !== null
+        const waistInput = document.getElementById('body-log-waist');
+        waistInput.value = existing && existing.waist !== null
           ? String(existing.waist)
           : '';
+        waistInput.placeholder = latestWithWaist ? String(latestWithWaist.waist) : '76.0';
         document.getElementById('body-log-note').value = existing ? (existing.note || '') : '';
         document.getElementById('body-log-modal').classList.remove('hidden');
         refreshIcons();
@@ -4116,20 +4264,26 @@
 
       function handleBodyLogSubmit(e) {
         e.preventDefault();
-        const dateVal = document.getElementById('body-log-date').value;
-        const wVal = Number(document.getElementById('body-log-weight').value);
-        const waistStr = document.getElementById('body-log-waist').value.trim();
+        const rawDateVal = (document.getElementById('body-log-date').value || '').trim();
+        const dateVal = /^\d{4}-\d{2}-\d{2}$/.test(rawDateVal) ? rawDateVal : getTodayStr();
+        const wVal = parseDecimalInput(document.getElementById('body-log-weight').value);
+        const waistRaw = document.getElementById('body-log-waist').value;
+        const waistVal = parseDecimalInput(waistRaw);
         const noteVal = document.getElementById('body-log-note').value.trim();
 
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal) || isNaN(wVal) || wVal < 25 || wVal > 250) {
+        if (wVal === null || isNaN(wVal) || wVal < 25 || wVal > 250) {
           showToast('Vui lòng nhập cân nặng hợp lệ (25 - 250 kg).', 'error');
+          return;
+        }
+        if (waistVal !== null && (isNaN(waistVal) || waistVal < 40 || waistVal > 180)) {
+          showToast('Vòng eo hợp lệ từ 40 - 180 cm (hoặc để trống).', 'error');
           return;
         }
 
         const nextEntry = {
           date: dateVal,
           weight: Math.round(wVal * 10) / 10,
-          waist: waistStr ? Math.round(Number(waistStr) * 10) / 10 : null,
+          waist: waistVal !== null ? Math.round(waistVal * 10) / 10 : null,
           note: noteVal.slice(0, 100),
         };
 
@@ -4147,13 +4301,22 @@
         const unlocked = evaluateMedals(true);
         if (unlocked.length === 0) playSound('complete');
         renderAll();
-        showToast(`Đã ghi nhận ${nextEntry.weight.toFixed(1)} kg cho ngày ${formatShortVietnameseDate(dateVal)}.`, 'success');
+        if (state.cloudUser && window.KNFirebase) {
+          syncToCloudNow(false);
+        }
+        const summaryText = nextEntry.waist !== null
+          ? `${nextEntry.weight.toFixed(1)} kg · Eo ${nextEntry.waist.toFixed(1)} cm`
+          : `${nextEntry.weight.toFixed(1)} kg`;
+        showToast(`Đã lưu ${summaryText} (${formatShortVietnameseDate(dateVal)}).`, 'success');
       }
 
       function deleteBodyLogByDate(dateStr) {
         state.bodyLogs = state.bodyLogs.filter(function (l) { return l.date !== dateStr; });
         persistState();
         renderAll();
+        if (state.cloudUser && window.KNFirebase) {
+          syncToCloudNow(false);
+        }
         showToast('Đã xóa bản ghi chỉ số cơ thể.', 'amber');
       }
 
@@ -7539,7 +7702,10 @@
               state.profile = sanitizeProfile(cloudData.profile);
             }
             if (Array.isArray(cloudData.bodyLogs)) {
-              state.bodyLogs = sanitizeBodyLogs(cloudData.bodyLogs);
+              const cloudBody = sanitizeBodyLogs(cloudData.bodyLogs);
+              if (cloudBody.length > 0) {
+                state.bodyLogs = sanitizeBodyLogs((state.bodyLogs || []).concat(cloudBody));
+              }
             }
             if (cloudData.settings && typeof cloudData.settings.soundEnabled === 'boolean') {
               state.settings.soundEnabled = cloudData.settings.soundEnabled;
@@ -8475,7 +8641,32 @@
         });
         document.getElementById('profile-form').addEventListener('submit', handleProfileFormSubmit);
 
-        // Body Metrics Weight & Waist Log Modal
+        // Body Metrics Weight & Waist Log Modal + Mobile Quick Access + Chart Metric Toggle
+        const mobileBodyQuickBtn = document.getElementById('mobile-body-quick-btn');
+        if (mobileBodyQuickBtn) {
+          mobileBodyQuickBtn.addEventListener('click', function () {
+            state.mobileTab = 'analytics';
+            renderMobileNavigation();
+            renderBodyMetricsCard();
+            refreshIcons();
+            const card = document.getElementById('body-metrics-card');
+            if (card) {
+              setTimeout(function () {
+                card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }
+          });
+        }
+        document.querySelectorAll('.body-chart-metric-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const nextMetric = btn.getAttribute('data-body-chart-metric') === 'waist' ? 'waist' : 'weight';
+            if (nextMetric !== state.bodyChartMetric) {
+              state.bodyChartMetric = nextMetric;
+              renderBodyMetricsCard();
+              refreshIcons();
+            }
+          });
+        });
         document.getElementById('open-body-log-btn').addEventListener('click', openBodyLogModal);
         document.getElementById('close-body-log-modal-btn').addEventListener('click', closeBodyLogModal);
         document.getElementById('cancel-body-log-modal-btn').addEventListener('click', closeBodyLogModal);
