@@ -37,7 +37,10 @@ service cloud.firestore {
 
     // Zero-DB-read Coach check safe for allow list queries (Pillar 8 Cost-Optimization)
     function isCoachEmail() {
-      return isVerifiedUser() && request.auth.token.email == 'kim.ttvp1@gmail.com';
+      return isVerifiedUser() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'kim.ttvp1@gmail.com';
     }
 
     // Full Coach check for single-document operations
@@ -239,7 +242,7 @@ service cloud.firestore {
     // =========================================================================
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isCoach());
-      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isCoachEmail());
+      allow list: if isCoachEmail() || (isSignedIn() && existing().uid == request.auth.uid);
 
       allow create: if isVerifiedUser() &&
         isValidId(userId) &&
@@ -282,10 +285,10 @@ service cloud.firestore {
     match /leaderboard/{userId} {
       allow get: if isSignedIn() &&
         isValidId(userId) &&
-        (existing().isVisible == true || isOwner(userId) || isCoach());
+        (isOwner(userId) || isCoach() || (resource != null && existing().isVisible == true));
 
-      allow list: if isSignedIn() &&
-        (existing().isVisible == true || existing().uid == request.auth.uid || isCoachEmail());
+      allow list: if isCoachEmail() ||
+        (isSignedIn() && (existing().isVisible == true || existing().uid == request.auth.uid));
 
       allow create: if isVerifiedUser() &&
         isValidId(userId) &&

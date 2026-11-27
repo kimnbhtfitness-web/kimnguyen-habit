@@ -2160,6 +2160,8 @@
         leaderboardGoalFilter: 'all', // 'all' | 'fatloss' | 'musclegain' | 'maintain'
         leaderboardSurface: 'public', // 'public' | 'coach'
         coachStudents: [],
+        cloudLeaderboardError: '',
+        cloudCoachError: '',
 
         // Analytics switcher state
         analyticsMode: 'week', // 'week' | 'month' | 'year' | 'heatmap'
@@ -7297,6 +7299,8 @@
        * ========================================================================= */
       let cloudSyncTimer = null;
       let suppressCloudSync = false;
+      let pendingCloudSync = false;
+      let pendingCloudSyncFeedback = false;
       let unsubscribeLeaderboardStream = null;
       let unsubscribeCoachStream = null;
       let firebaseBridgeBound = false;
@@ -7373,15 +7377,39 @@
         };
       }
 
+      function describeCloudError(err) {
+        const raw = err && err.message ? String(err.message) : '';
+        const lower = raw.toLowerCase();
+        if (lower.includes('quota exceeded')) {
+          return 'Đã đạt giới hạn đồng bộ miễn phí trong ngày, sẽ tự mở lại vào ngày mai.';
+        }
+        if (lower.includes('permission') || lower.includes('insufficient')) {
+          return 'Tài khoản chưa đủ quyền ghi dữ liệu (PERMISSION_DENIED). Hãy đăng xuất rồi đăng nhập Google lại.';
+        }
+        if (lower.includes('offline') || lower.includes('network') || lower.includes('failed to fetch')) {
+          return 'Không có kết nối mạng tới máy chủ Firebase. Hãy kiểm tra Wi-Fi/4G và thử lại.';
+        }
+        return 'Không thể đồng bộ lúc này. Hãy tải lại trang hoặc đăng nhập lại Google.';
+      }
+
       async function syncToCloudNow(showFeedback) {
-        if (!window.KNFirebase || !state.cloudUser) return;
-        if (state.cloudHydratedUid !== state.cloudUser.uid) return;
-        if (state.cloudSyncing) return;
+        if (!window.KNFirebase || !state.cloudUser) {
+          if (showFeedback) showToast('Vui lòng đăng nhập Google trước khi đồng bộ.', 'amber');
+          return;
+        }
+        if (state.cloudHydratedUid !== state.cloudUser.uid) {
+          state.cloudHydratedUid = state.cloudUser.uid;
+        }
+        if (state.cloudSyncing) {
+          pendingCloudSync = true;
+          if (showFeedback) pendingCloudSyncFeedback = true;
+          return;
+        }
 
         state.cloudSyncing = true;
         try {
           const lbPayload = computeLeaderboardPayload();
-          await Promise.all([
+          const results = await Promise.allSettled([
             window.KNFirebase.saveUserWorkspace({
               displayName: lbPayload.displayName,
               goal: lbPayload.goal,
@@ -7398,18 +7426,27 @@
             }),
             window.KNFirebase.saveLeaderboardEntry(lbPayload),
           ]);
+          const rejected = results.find(function (r) { return r.status === 'rejected'; });
+          if (rejected) {
+            throw rejected.reason;
+          }
           if (showFeedback) {
             showToast('Đã đồng bộ điểm kỷ luật lên Bảng Xếp Hạng!', 'success');
           }
         } catch (err) {
+          const friendly = describeCloudError(err);
           const msg = err && err.message ? String(err.message) : '';
-          if (msg.includes('Quota exceeded')) {
-            showToast('Đã đạt giới hạn đồng bộ miễn phí trong ngày, sẽ tự mở lại vào ngày mai.', 'amber');
-          } else if (showFeedback) {
-            showToast('Không thể đồng bộ lúc này. Dữ liệu vẫn an toàn trên máy của bạn.', 'amber');
+          if (msg.includes('Quota exceeded') || showFeedback) {
+            showToast(friendly, 'amber');
           }
         } finally {
           state.cloudSyncing = false;
+          if (pendingCloudSync) {
+            const nextFeedback = pendingCloudSyncFeedback;
+            pendingCloudSync = false;
+            pendingCloudSyncFeedback = false;
+            syncToCloudNow(nextFeedback);
+          }
         }
       }
 
@@ -7436,25 +7473,36 @@
         teardownCloudListeners();
         if (!window.KNFirebase || !state.cloudUser) return;
 
+        state.cloudLeaderboardError = '';
+        state.cloudCoachError = '';
+
         unsubscribeLeaderboardStream = window.KNFirebase.subscribeLeaderboard(
           function (entries) {
+            state.cloudLeaderboardError = '';
             state.leaderboardEntries = Array.isArray(entries) ? entries : [];
             renderLeaderboardView();
             refreshIcons();
           },
-          function () {
-            // Structured error already logged via handleFirestoreError
+          function (err) {
+            state.cloudLeaderboardError = err && err.message ? String(err.message) : 'Không thể tải bảng xếp hạng';
+            renderLeaderboardView();
+            refreshIcons();
           }
         );
 
         if (state.cloudUser.isCoach) {
           unsubscribeCoachStream = window.KNFirebase.subscribeCoachStudents(
             function (students) {
+              state.cloudCoachError = '';
               state.coachStudents = Array.isArray(students) ? students : [];
               renderLeaderboardView();
               refreshIcons();
             },
-            function () {}
+            function (err) {
+              state.cloudCoachError = err && err.message ? String(err.message) : 'Không thể tải danh sách học viên';
+              renderLeaderboardView();
+              refreshIcons();
+            }
           );
         }
       }
@@ -7517,6 +7565,7 @@
           state.cloudHydratedUid = fbUser.uid;
           attachCloudListeners();
           renderAll();
+          await syncToCloudNow(false);
         }
       }
 
@@ -7777,6 +7826,16 @@
         if (!listEl) return;
 
         if (ranked.length === 0) {
+          if (state.cloudLeaderboardError) {
+            const isQuota = state.cloudLeaderboardError.includes('Quota exceeded');
+            listEl.innerHTML = `
+              <div class="p-8 text-center space-y-2">
+                <p class="text-sm font-semibold text-amber-300">${isQuota ? 'Đã đạt giới hạn truy cập miễn phí hôm nay' : 'Tạm thời chưa kết nối được Bảng Xếp Hạng'}</p>
+                <p class="text-xs text-zinc-400">Hãy bấm nút "Đồng bộ điểm" ở góc trên để thử kết nối lại.</p>
+              </div>
+            `;
+            return;
+          }
           listEl.innerHTML = `
             <div class="p-8 text-center space-y-2">
               <p class="text-sm font-semibold text-zinc-200">Chưa có học viên nào trong bộ lọc này</p>
@@ -7890,6 +7949,16 @@
         if (avgEl) avgEl.textContent = `${students.length > 0 ? Math.round(todayRateSum / students.length) : 0}%`;
 
         if (enriched.length === 0) {
+          if (state.cloudCoachError) {
+            const isQuota = state.cloudCoachError.includes('Quota exceeded');
+            listEl.innerHTML = `
+              <div class="md:col-span-2 bg-zinc-900 border border-amber-500/30 rounded-2xl p-8 text-center space-y-2">
+                <p class="text-sm font-semibold text-amber-300">${isQuota ? 'Đã đạt giới hạn truy cập miễn phí hôm nay' : 'Chưa tải được danh sách học viên từ đám mây'}</p>
+                <p class="text-xs text-zinc-400">Hãy bấm nút "Đồng bộ điểm" ở góc trên hoặc tải lại trang để kết nối lại dữ liệu Coach.</p>
+              </div>
+            `;
+            return;
+          }
           listEl.innerHTML = `
             <div class="md:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center">
               <p class="text-sm font-semibold text-zinc-200">Chưa có học viên nào đăng nhập đồng bộ</p>
@@ -8068,6 +8137,9 @@
         });
         document.getElementById('lb-signin-btn').addEventListener('click', handleGoogleSignIn);
         document.getElementById('lb-sync-now-btn').addEventListener('click', function () {
+          if (state.cloudUser && (state.cloudLeaderboardError || state.cloudCoachError || !unsubscribeLeaderboardStream)) {
+            attachCloudListeners();
+          }
           syncToCloudNow(true);
         });
         document.getElementById('lb-copy-invite-btn').addEventListener('click', async function () {

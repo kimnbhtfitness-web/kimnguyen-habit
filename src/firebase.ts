@@ -113,6 +113,9 @@ function clampStr(val: unknown, maxLen: number, fallback = ''): string {
 
 function stripUndefinedDeep<T>(value: T): T {
   if (value === null || value === undefined) return null as unknown as T;
+  if (typeof value === 'number') {
+    return (Number.isFinite(value) ? value : null) as unknown as T;
+  }
   if (Array.isArray(value)) {
     return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
   }
@@ -126,6 +129,13 @@ function stripUndefinedDeep<T>(value: T): T {
     return out as T;
   }
   return value;
+}
+
+function asPlainMap(val: unknown, fallback: Record<string, unknown> = {}): Record<string, unknown> {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    return stripUndefinedDeep(val as Record<string, unknown>);
+  }
+  return fallback;
 }
 
 function normalizeGoal(val: unknown): 'fatloss' | 'musclegain' | 'maintain' {
@@ -261,15 +271,15 @@ export async function saveUserWorkspace(
     photoURL: clampStr(user.photoURL, 500, ''),
     goal: normalizeGoal(input.goal),
     leaderboardOptIn: input.leaderboardOptIn !== false,
-    profile: stripUndefinedDeep(input.profile && typeof input.profile === 'object' ? input.profile : {}),
+    profile: asPlainMap(input.profile),
     habits: stripUndefinedDeep(Array.isArray(input.habits) ? input.habits.slice(0, 60) : []),
-    logs: stripUndefinedDeep(input.logs && typeof input.logs === 'object' ? input.logs : {}),
-    progress: stripUndefinedDeep(input.progress && typeof input.progress === 'object' ? input.progress : {}),
-    checkins: stripUndefinedDeep(input.checkins && typeof input.checkins === 'object' ? input.checkins : {}),
-    freezes: stripUndefinedDeep(input.freezes && typeof input.freezes === 'object' ? input.freezes : {}),
-    medals: stripUndefinedDeep(input.medals && typeof input.medals === 'object' ? input.medals : {}),
+    logs: asPlainMap(input.logs),
+    progress: asPlainMap(input.progress),
+    checkins: asPlainMap(input.checkins),
+    freezes: asPlainMap(input.freezes),
+    medals: asPlainMap(input.medals),
     bodyLogs: stripUndefinedDeep(Array.isArray(input.bodyLogs) ? input.bodyLogs.slice(-365) : []),
-    settings: stripUndefinedDeep(input.settings && typeof input.settings === 'object' ? input.settings : { soundEnabled: true }),
+    settings: asPlainMap(input.settings, { soundEnabled: true }),
     updatedAt: serverTimestamp(),
   };
 
@@ -282,7 +292,17 @@ export async function saveUserWorkspace(
     }
 
     if (exists) {
-      await updateDoc(ref, mutableFields);
+      try {
+        await updateDoc(ref, mutableFields);
+      } catch (updateErr) {
+        const code = (updateErr as { code?: string })?.code || '';
+        if (code === 'not-found') {
+          await setDoc(ref, { uid, ...mutableFields, createdAt: serverTimestamp() });
+          knownWorkspaceExists.add(uid);
+        } else {
+          throw updateErr;
+        }
+      }
     } else {
       await setDoc(ref, {
         uid,
@@ -335,7 +355,17 @@ export async function saveLeaderboardEntry(
     }
 
     if (exists) {
-      await updateDoc(ref, mutableFields);
+      try {
+        await updateDoc(ref, mutableFields);
+      } catch (updateErr) {
+        const code = (updateErr as { code?: string })?.code || '';
+        if (code === 'not-found') {
+          await setDoc(ref, { uid, ...mutableFields, createdAt: serverTimestamp() });
+          knownLeaderboardExists.add(uid);
+        } else {
+          throw updateErr;
+        }
+      }
     } else {
       await setDoc(ref, {
         uid,
