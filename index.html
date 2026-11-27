@@ -1092,8 +1092,8 @@
               </div>
             </div>
 
-            <!-- Top 3 Podium -->
-            <div id="lb-podium" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end"></div>
+            <!-- Top 5 Leaders Showcase -->
+            <div id="lb-podium" class="space-y-3.5"></div>
 
             <!-- Full Ranked List -->
             <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
@@ -7758,6 +7758,8 @@
         if (myRankName) myRankName.textContent = myName;
         if (myGoalBadge) myGoalBadge.textContent = myGoalInfo.badge;
 
+        const unit = state.leaderboardSort === 'streak' ? 'ngày' : state.leaderboardSort === 'medals' ? 'huy chương' : 'XP';
+
         if (!state.leaderboardOptIn) {
           if (myRankBadge) myRankBadge.textContent = 'Ẩn';
           if (myRankSub) myRankSub.textContent = 'Bạn đang tạm ẩn khỏi Bảng Xếp Hạng chung. Bấm nút bên phải để bật lại.';
@@ -7765,16 +7767,24 @@
           if (myRankBadge) myRankBadge.textContent = `#${myIdx + 1}`;
           const me = ranked[myIdx];
           const myMetric = formatLeaderboardMetricText(me, state.leaderboardSort, currentWeekKey, currentMonthKey);
+          const myScore = getLeaderboardEntryScore(me, state.leaderboardSort, currentWeekKey, currentMonthKey);
           if (myIdx === 0) {
-            if (myRankSub) myRankSub.textContent = `Đang dẫn đầu bảng (${myMetric.primary}) • Giữ vững phong độ!`;
+            if (myRankSub) myRankSub.textContent = `Đang giữ vị trí #1 Top 5 (${myMetric.primary}) · Giữ vững phong độ!`;
           } else {
             const above = ranked[myIdx - 1];
             const aboveScore = getLeaderboardEntryScore(above, state.leaderboardSort, currentWeekKey, currentMonthKey);
-            const myScore = getLeaderboardEntryScore(me, state.leaderboardSort, currentWeekKey, currentMonthKey);
             const gap = Math.max(0, aboveScore - myScore);
-            const unit = state.leaderboardSort === 'streak' ? 'ngày' : state.leaderboardSort === 'medals' ? 'huy chương' : 'XP';
-            if (myRankSub) {
-              myRankSub.textContent = `${myMetric.primary} • Cách hạng #${myIdx} (${above.displayName}) ${gap.toLocaleString('vi-VN')} ${unit}`;
+            if (myIdx < 5) {
+              if (myRankSub) {
+                myRankSub.textContent = `Đang trong Top 5 · ${myMetric.primary} · Cách #${myIdx} (${above.displayName}) ${gap.toLocaleString('vi-VN')} ${unit}`;
+              }
+            } else {
+              const fifth = ranked[4];
+              const fifthScore = fifth ? getLeaderboardEntryScore(fifth, state.leaderboardSort, currentWeekKey, currentMonthKey) : aboveScore;
+              const gapTop5 = Math.max(0, fifthScore - myScore);
+              if (myRankSub) {
+                myRankSub.textContent = `${myMetric.primary} · Cách Top 5 (#5) ${gapTop5.toLocaleString('vi-VN')} ${unit} · Cách #${myIdx} ${gap.toLocaleString('vi-VN')} ${unit}`;
+              }
             }
           }
         } else {
@@ -7782,44 +7792,190 @@
           if (myRankSub) myRankSub.textContent = 'Bấm "Đồng bộ điểm" hoặc hoàn thành 1 thói quen để lên bảng xếp hạng.';
         }
 
-        // Top 3 Podium
+        // Top 5 Competitive Showcase (Top 3 Podium + Top 4 & Top 5 Challengers)
         const podiumEl = document.getElementById('lb-podium');
         if (podiumEl) {
           if (ranked.length === 0) {
             podiumEl.innerHTML = '';
           } else {
-            const podiumOrder = [1, 0, 2]; // 2nd left, 1st center, 3rd right
-            const styles = {
-              0: { ring: 'border-amber-400/60 bg-amber-500/10', badgeBg: 'bg-amber-400 text-zinc-950', height: 'sm:pb-6 sm:pt-6', label: 'Hạng 1' },
-              1: { ring: 'border-zinc-400/40 bg-zinc-900', badgeBg: 'bg-zinc-300 text-zinc-950', height: 'sm:pb-4 sm:pt-5', label: 'Hạng 2' },
-              2: { ring: 'border-amber-700/50 bg-zinc-900', badgeBg: 'bg-amber-700 text-zinc-50', height: 'sm:pb-4 sm:pt-5', label: 'Hạng 3' },
+            const leaderScore = Math.max(1, getLeaderboardEntryScore(ranked[0], state.leaderboardSort, currentWeekKey, currentMonthKey));
+            const top3Order = [1, 0, 2]; // 2nd left, 1st center, 3rd right
+            const top3Styles = {
+              0: {
+                card: 'border-amber-400/50 bg-gradient-to-b from-amber-500/15 via-zinc-900 to-zinc-900',
+                rankText: 'text-amber-400',
+                avatarRing: 'border-amber-400',
+                barFill: 'bg-amber-400',
+                height: 'sm:pb-6 sm:pt-6',
+                title: 'Hạng #1 · Dẫn đầu',
+                scoreColor: 'text-amber-400',
+              },
+              1: {
+                card: 'border-zinc-400/35 bg-zinc-900',
+                rankText: 'text-zinc-200',
+                avatarRing: 'border-zinc-300',
+                barFill: 'bg-zinc-300',
+                height: 'sm:pb-5 sm:pt-5',
+                title: 'Hạng #2 · Á quân',
+                scoreColor: 'text-zinc-100',
+              },
+              2: {
+                card: 'border-amber-700/50 bg-zinc-900',
+                rankText: 'text-amber-500',
+                avatarRing: 'border-amber-600',
+                barFill: 'bg-amber-600',
+                height: 'sm:pb-5 sm:pt-5',
+                title: 'Hạng #3 · Top 3',
+                scoreColor: 'text-emerald-400',
+              },
             };
-            podiumEl.innerHTML = podiumOrder.map(function (rankIdx) {
+
+            const top3Html = top3Order.map(function (rankIdx) {
               const entry = ranked[rankIdx];
-              if (!entry) return '<div class="hidden sm:block"></div>';
-              const st = styles[rankIdx];
+              const st = top3Styles[rankIdx];
+              if (!entry) {
+                return `
+                  <div class="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-4 ${st.height} flex flex-col items-center justify-center text-center min-h-[190px] ${rankIdx === 0 ? 'order-first sm:order-none' : ''}">
+                    <span class="font-mono-tabular text-xs font-bold ${st.rankText} opacity-70">${st.title}</span>
+                    <div class="w-12 h-12 rounded-full border border-dashed border-zinc-700 bg-zinc-950/60 flex items-center justify-center mt-3">
+                      <span class="font-mono-tabular text-sm font-bold text-zinc-600">#${rankIdx + 1}</span>
+                    </div>
+                    <p class="mt-3 text-xs font-medium text-zinc-500">Vị trí đang trống</p>
+                    <p class="text-[11px] text-zinc-600 mt-0.5">Đồng bộ để chiếm hạng #${rankIdx + 1}</p>
+                  </div>
+                `;
+              }
+
               const isMe = entry.uid === state.cloudUser.uid;
               const metric = formatLeaderboardMetricText(entry, state.leaderboardSort, currentWeekKey, currentMonthKey);
+              const scoreVal = getLeaderboardEntryScore(entry, state.leaderboardSort, currentWeekKey, currentMonthKey);
+              const pctOfLeader = leaderScore > 0 ? Math.max(8, Math.min(100, Math.round((scoreVal / leaderScore) * 100))) : 100;
               const goalBadge = getBodyGoalLabels(entry.goal).badge;
               const initials = escapeHtml((entry.displayName || 'KN').slice(0, 2).toUpperCase());
               const avatarHtml = entry.photoURL
-                ? `<img src="${escapeHtml(entry.photoURL)}" alt="" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`
+                ? `<img src="${escapeHtml(entry.photoURL)}" alt="${escapeHtml(entry.displayName)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`
                 : `<span class="text-sm font-bold text-zinc-200">${initials}</span>`;
+
+              let gapText = 'Đang dẫn đầu bảng';
+              if (rankIdx > 0 && ranked[rankIdx - 1]) {
+                const aboveScore = getLeaderboardEntryScore(ranked[rankIdx - 1], state.leaderboardSort, currentWeekKey, currentMonthKey);
+                const diff = Math.max(0, aboveScore - scoreVal);
+                gapText = diff === 0
+                  ? `Bằng điểm hạng #${rankIdx}`
+                  : `Cách #${rankIdx} chỉ ${diff.toLocaleString('vi-VN')} ${unit}`;
+              }
+
+              const crownSvg = rankIdx === 0
+                ? `<svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z"/></svg>`
+                : '';
+
               return `
-                <div class="rounded-2xl border ${st.ring} p-4 ${st.height} flex flex-col items-center text-center relative ${rankIdx === 0 ? 'order-first sm:order-none' : ''}">
-                  <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold ${st.badgeBg} mb-3">${st.label}</span>
-                  <div class="w-14 h-14 rounded-full bg-zinc-800 border-2 ${rankIdx === 0 ? 'border-amber-400' : 'border-zinc-700'} overflow-hidden flex items-center justify-center">
+                <div class="rounded-2xl border ${st.card} p-4 ${st.height} flex flex-col items-center text-center relative ${rankIdx === 0 ? 'order-first sm:order-none' : ''}">
+                  <div class="flex items-center gap-1.5 mb-3">
+                    ${crownSvg}
+                    <span class="font-mono-tabular text-xs font-bold ${st.rankText}">${st.title}</span>
+                  </div>
+                  <div class="w-14 h-14 rounded-full bg-zinc-800 border-2 ${st.avatarRing} overflow-hidden flex items-center justify-center">
                     ${avatarHtml}
                   </div>
                   <p class="mt-2.5 text-sm font-bold text-zinc-50 truncate max-w-full">
-                    ${escapeHtml(entry.displayName)}${isMe ? ' <span class="text-emerald-400 text-xs">(Bạn)</span>' : ''}
+                    ${escapeHtml(entry.displayName)}${isMe ? ' <span class="text-emerald-400 text-xs font-semibold">(Bạn)</span>' : ''}
                   </p>
-                  <span class="text-[11px] text-zinc-400 mt-0.5">${goalBadge}</span>
-                  <p class="mt-2 font-display font-mono-tabular text-xl font-extrabold ${rankIdx === 0 ? 'text-amber-400' : 'text-emerald-400'}">${metric.primary}</p>
-                  <p class="text-[11px] text-zinc-400 mt-0.5">${metric.sub} • 🔥 ${entry.currentStreak || 0} ngày</p>
+                  <p class="text-[11px] text-zinc-400 mt-0.5">${goalBadge} · Chuỗi ${entry.currentStreak || 0} ngày</p>
+                  <p class="mt-2 font-display font-mono-tabular text-xl font-extrabold ${st.scoreColor}">${metric.primary}</p>
+                  <p class="text-[11px] text-zinc-400 mt-0.5">${metric.sub}</p>
+                  <div class="w-full mt-3 pt-2.5 border-t border-zinc-800/80 space-y-1.5">
+                    <div class="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
+                      <div class="h-full rounded-full ${st.barFill} transition-all duration-300" style="width: ${pctOfLeader}%"></div>
+                    </div>
+                    <p class="text-[11px] font-mono-tabular ${rankIdx === 0 ? 'text-amber-300' : 'text-zinc-400'}">${gapText}</p>
+                  </div>
                 </div>
               `;
             }).join('');
+
+            const top45Styles = {
+              3: { accent: 'text-emerald-400', border: 'border-emerald-500/30', bar: 'bg-emerald-400', label: 'Hạng #4 · Sát nút Top 3' },
+              4: { accent: 'text-sky-400', border: 'border-sky-500/30', bar: 'bg-sky-400', label: 'Hạng #5 · Trong Top 5' },
+            };
+
+            const top45Html = [3, 4].map(function (rankIdx) {
+              const entry = ranked[rankIdx];
+              const st = top45Styles[rankIdx];
+              if (!entry) {
+                return `
+                  <div class="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 px-4 py-3.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-xl border border-dashed border-zinc-700 bg-zinc-950/60 flex items-center justify-center shrink-0">
+                        <span class="font-mono-tabular text-sm font-extrabold ${st.accent} opacity-75">#${rankIdx + 1}</span>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-zinc-400">${st.label}</p>
+                        <p class="text-[11px] text-zinc-500 mt-0.5">Vị trí Top 5 đang trống — sẵn sàng chờ bạn bứt phá</p>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }
+
+              const isMe = entry.uid === state.cloudUser.uid;
+              const metric = formatLeaderboardMetricText(entry, state.leaderboardSort, currentWeekKey, currentMonthKey);
+              const scoreVal = getLeaderboardEntryScore(entry, state.leaderboardSort, currentWeekKey, currentMonthKey);
+              const pctOfLeader = leaderScore > 0 ? Math.max(8, Math.min(100, Math.round((scoreVal / leaderScore) * 100))) : 100;
+              const goalBadge = getBodyGoalLabels(entry.goal).badge;
+              const initials = escapeHtml((entry.displayName || 'KN').slice(0, 2).toUpperCase());
+              const avatarHtml = entry.photoURL
+                ? `<img src="${escapeHtml(entry.photoURL)}" alt="${escapeHtml(entry.displayName)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`
+                : `<span class="text-xs font-bold text-zinc-200">${initials}</span>`;
+
+              const aboveEntry = ranked[rankIdx - 1];
+              const aboveScore = aboveEntry ? getLeaderboardEntryScore(aboveEntry, state.leaderboardSort, currentWeekKey, currentMonthKey) : scoreVal;
+              const diffAbove = Math.max(0, aboveScore - scoreVal);
+              const chaseText = diffAbove === 0
+                ? `Bằng điểm #${rankIdx}`
+                : `Cần +${diffAbove.toLocaleString('vi-VN')} ${unit} vượt #${rankIdx}`;
+
+              return `
+                <div class="rounded-2xl border ${isMe ? 'border-emerald-500/50 bg-emerald-500/10' : `${st.border} bg-zinc-900`} p-4 space-y-2.5">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="font-display font-mono-tabular text-lg font-extrabold ${st.accent} w-7 text-center shrink-0">#${rankIdx + 1}</span>
+                      <div class="w-10 h-10 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden flex items-center justify-center shrink-0">
+                        ${avatarHtml}
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-sm font-bold text-zinc-50 truncate">
+                          ${escapeHtml(entry.displayName)}${isMe ? ' <span class="text-emerald-400 text-xs font-semibold">(Bạn)</span>' : ''}
+                        </p>
+                        <p class="text-[11px] text-zinc-400 truncate mt-0.5">${goalBadge} · Chuỗi ${entry.currentStreak || 0} ngày · ${entry.medalsCount || 0} HC</p>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <p class="font-display font-mono-tabular text-base font-extrabold ${st.accent}">${metric.primary}</p>
+                      <p class="text-[11px] text-zinc-400">${metric.sub}</p>
+                    </div>
+                  </div>
+                  <div class="space-y-1">
+                    <div class="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
+                      <div class="h-full rounded-full ${st.bar} transition-all duration-300" style="width: ${pctOfLeader}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-zinc-400 font-mono-tabular">
+                      <span>${st.label}</span>
+                      <span>${chaseText}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            podiumEl.innerHTML = `
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <h2 class="font-display text-base sm:text-lg font-bold text-zinc-100">Bảng Vàng Top 5 Dẫn Đầu</h2>
+                <span class="text-xs text-zinc-400 font-mono-tabular">Top ${Math.min(5, ranked.length)}/5 vị trí</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">${top3Html}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">${top45Html}</div>
+            `;
           }
         }
 
@@ -7867,27 +8023,45 @@
           const todayRate = isTodaySynced ? (entry.todayRate || 0) : 0;
           const initials = escapeHtml((entry.displayName || 'KN').slice(0, 2).toUpperCase());
           const avatarHtml = entry.photoURL
-            ? `<img src="${escapeHtml(entry.photoURL)}" alt="" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`
+            ? `<img src="${escapeHtml(entry.photoURL)}" alt="${escapeHtml(entry.displayName)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`
             : `<span class="text-xs font-bold text-zinc-300">${initials}</span>`;
-          const rankColor = rank === 1 ? 'text-amber-400' : rank === 2 ? 'text-zinc-200' : rank === 3 ? 'text-amber-600' : 'text-zinc-500';
+          const rankColor = rank === 1
+            ? 'text-amber-400'
+            : rank === 2
+              ? 'text-zinc-200'
+              : rank === 3
+                ? 'text-amber-500'
+                : rank <= 5
+                  ? 'text-emerald-400'
+                  : 'text-zinc-500';
+          const top5Cutline = rank === 6
+            ? `<div class="px-4 sm:px-5 py-2 bg-zinc-950/80 text-[11px] font-semibold text-zinc-400 flex items-center justify-between">
+                <span>Từ hạng #6 trở đi — Bứt phá để vào Top 5</span>
+                <span class="font-mono-tabular text-emerald-400">Mốc Top 5: ${formatLeaderboardMetricText(ranked[4], state.leaderboardSort, currentWeekKey, currentMonthKey).primary}</span>
+              </div>`
+            : '';
 
           return `
+            ${top5Cutline}
             <div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 ${isMe ? 'bg-emerald-500/10' : 'hover:bg-zinc-800/40'} transition-colors">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-7 text-center font-mono-tabular text-sm font-extrabold ${rankColor} shrink-0">#${rank}</span>
-                <div class="w-10 h-10 rounded-full bg-zinc-800 border ${isMe ? 'border-emerald-500/60' : 'border-zinc-700'} overflow-hidden flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-zinc-800 border ${isMe ? 'border-emerald-500/60' : rank <= 5 ? 'border-zinc-600' : 'border-zinc-800'} overflow-hidden flex items-center justify-center shrink-0">
                   ${avatarHtml}
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <p class="text-sm font-semibold text-zinc-100 truncate">${escapeHtml(entry.displayName)}</p>
-                    ${isMe ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">BẠN</span>' : ''}
+                    ${isMe ? '<span class="text-[11px] font-semibold text-emerald-400 shrink-0">(Bạn)</span>' : ''}
                   </div>
-                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-400 mt-0.5">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 mt-0.5">
                     <span>${goalBadge}</span>
-                    <span>• Hôm nay: <strong class="${todayRate >= 80 ? 'text-emerald-400' : 'text-zinc-200'} font-mono-tabular">${todayRate}%</strong></span>
-                    <span>• 🔥 <strong class="text-amber-400 font-mono-tabular">${entry.currentStreak || 0}</strong></span>
-                    <span>• 🏆 <strong class="text-zinc-200 font-mono-tabular">${entry.medalsCount || 0}</strong></span>
+                    <span aria-hidden="true">·</span>
+                    <span>Hôm nay <strong class="${todayRate >= 80 ? 'text-emerald-400' : 'text-zinc-200'} font-mono-tabular">${todayRate}%</strong></span>
+                    <span aria-hidden="true">·</span>
+                    <span>Chuỗi <strong class="text-amber-400 font-mono-tabular">${entry.currentStreak || 0}</strong></span>
+                    <span aria-hidden="true">·</span>
+                    <span><strong class="text-zinc-200 font-mono-tabular">${entry.medalsCount || 0}</strong> HC</span>
                   </div>
                 </div>
               </div>
